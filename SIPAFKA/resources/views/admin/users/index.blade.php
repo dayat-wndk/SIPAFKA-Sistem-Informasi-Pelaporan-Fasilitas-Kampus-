@@ -25,9 +25,59 @@
         }
 
         .adm-search-row {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(130px, 0.8fr) minmax(130px, 0.8fr) auto;
             gap: 8px;
             align-items: center;
+        }
+
+        .adm-actions-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+
+        .adm-inline-form {
+            margin: 0;
+            display: inline;
+        }
+
+        .adm-toggle-btn {
+            background: transparent;
+            border: 1px solid var(--sip-border);
+            border-radius: 6px;
+            padding: 4px 9px;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .adm-toggle-btn.is-deactivate {
+            color: #B91C1C;
+            border-color: #FECACA;
+            background-color: #FEF2F2;
+        }
+
+        .adm-toggle-btn.is-deactivate:hover {
+            background-color: #FEE2E2;
+        }
+
+        .adm-toggle-btn.is-activate {
+            color: #065F46;
+            border-color: #A7F3D0;
+            background-color: #ECFDF5;
+        }
+
+        .adm-toggle-btn.is-activate:hover {
+            background-color: #D1FAE5;
+        }
+
+        .adm-toggle-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
         }
 
         .adm-section-head {
@@ -176,6 +226,10 @@
         }
 
         @media (max-width: 640px) {
+            .adm-search-row {
+                grid-template-columns: 1fr;
+            }
+
             .adm-table-footer {
                 flex-direction: column;
                 align-items: flex-start;
@@ -189,7 +243,7 @@
         <section class="card adm-panel-card">
             <div class="adm-search-box">
                 <form action="{{ route('admin.users.index') }}" method="GET" id="formCariPengguna">
-                    <label for="inputCariPengguna" class="form-label">Pencarian</label>
+                    <label for="inputCariPengguna" class="form-label">Pencarian &amp; filter</label>
                     <div class="adm-search-row">
                         <input
                             type="text"
@@ -199,7 +253,30 @@
                             placeholder="Cari nama atau email"
                             class="form-control"
                         >
-                        @if ($cari !== '')
+                        <select
+                            id="filterRolePengguna"
+                            name="role"
+                            aria-label="Filter peran pengguna"
+                            class="form-control"
+                        >
+                            <option value="">Semua peran</option>
+                            @foreach ($daftarRole as $kodeRole => $labelRole)
+                                <option value="{{ $kodeRole }}" @selected($roleFilter === $kodeRole)>
+                                    {{ $labelRole }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <select
+                            id="filterStatusPengguna"
+                            name="status"
+                            aria-label="Filter status akun"
+                            class="form-control"
+                        >
+                            <option value="">Semua status</option>
+                            <option value="aktif" @selected($statusFilter === 'aktif')>Aktif</option>
+                            <option value="nonaktif" @selected($statusFilter === 'nonaktif')>Nonaktif</option>
+                        </select>
+                        @if ($cari !== '' || $roleFilter !== '' || $statusFilter !== '')
                             <a href="{{ route('admin.users.index') }}" class="btn btn-secondary">Reset</a>
                         @endif
                     </div>
@@ -242,7 +319,36 @@
                                     <span class="adm-role-badge {{ $roleClass }}">{{ $roleLabel }}</span>
                                 </td>
                                 <td>
-                                    <a href="{{ route('admin.users.edit', $item) }}" class="adm-action-link">Ubah</a>
+                                    <div class="adm-actions-group">
+                                        <a href="{{ route('admin.users.edit', $item) }}" class="adm-action-link">Ubah</a>
+
+                                        <form action="{{ route('admin.users.toggle-aktif', $item) }}" method="POST" class="adm-inline-form">
+                                            @csrf
+                                            @method('PATCH')
+                                            @if ((int) $item->id === (int) auth()->id())
+                                                <button
+                                                    type="submit"
+                                                    class="adm-toggle-btn is-deactivate"
+                                                    disabled
+                                                    title="Akun yang sedang digunakan tidak dapat dinonaktifkan"
+                                                >
+                                                    Nonaktifkan
+                                                </button>
+                                            @elseif ($item->aktif)
+                                                <button
+                                                    type="submit"
+                                                    class="adm-toggle-btn is-deactivate"
+                                                    onclick="return confirm('Nonaktifkan akun {{ addslashes($item->name) }}?')"
+                                                >
+                                                    Nonaktifkan
+                                                </button>
+                                            @else
+                                                <button type="submit" class="adm-toggle-btn is-activate">
+                                                    Aktifkan
+                                                </button>
+                                            @endif
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -376,6 +482,8 @@
         document.addEventListener('DOMContentLoaded', function () {
             const form = document.getElementById('formCariPengguna');
             const input = document.getElementById('inputCariPengguna');
+            const roleSelect = document.getElementById('filterRolePengguna');
+            const statusSelect = document.getElementById('filterStatusPengguna');
             if (!form || !input) return;
 
             let timer = null;
@@ -385,6 +493,18 @@
                     form.submit();
                 }, 400);
             });
+
+            if (roleSelect) {
+                roleSelect.addEventListener('change', function () {
+                    form.submit();
+                });
+            }
+
+            if (statusSelect) {
+                statusSelect.addEventListener('change', function () {
+                    form.submit();
+                });
+            }
         });
     </script>
 @endpush

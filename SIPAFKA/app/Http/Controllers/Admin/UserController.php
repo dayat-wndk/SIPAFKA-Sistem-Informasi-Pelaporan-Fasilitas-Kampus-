@@ -23,6 +23,8 @@ class UserController extends Controller
     public function index(Request $request): View
     {
         $cari = trim((string) $request->query('cari', ''));
+        $roleFilter = trim((string) $request->query('role', ''));
+        $statusFilter = trim((string) $request->query('status', ''));
 
         $query = User::query();
 
@@ -33,6 +35,16 @@ class UserController extends Controller
             });
         }
 
+        if ($roleFilter !== '' && array_key_exists($roleFilter, self::DAFTAR_ROLE)) {
+            $query->where('role', $roleFilter);
+        }
+
+        if ($statusFilter === 'aktif') {
+            $query->where('aktif', true);
+        } elseif ($statusFilter === 'nonaktif') {
+            $query->where('aktif', false);
+        }
+
         $users = $query
             ->orderBy('id')
             ->paginate(10)
@@ -40,7 +52,13 @@ class UserController extends Controller
 
         $daftarRole = self::DAFTAR_ROLE;
 
-        return view('admin.users.index', compact('users', 'cari', 'daftarRole'));
+        return view('admin.users.index', compact(
+            'users',
+            'cari',
+            'roleFilter',
+            'statusFilter',
+            'daftarRole',
+        ));
     }
 
     public function store(StoreUserRequest $request): RedirectResponse
@@ -95,5 +113,25 @@ class UserController extends Controller
         return redirect()
             ->route('admin.users.index')
             ->with('sukses', 'Data pengguna berhasil diperbarui.');
+    }
+
+    public function toggleAktif(User $user): RedirectResponse
+    {
+        if ((int) $user->id === (int) Auth::id() && $user->aktif) {
+            return redirect()
+                ->route('admin.users.index')
+                ->with('galat', 'Anda tidak dapat menonaktifkan akun yang sedang digunakan.');
+        }
+
+        $statusBaru = ! $user->aktif;
+        $user->update(['aktif' => $statusBaru]);
+
+        $pesan = $statusBaru
+            ? "Akun {$user->name} berhasil diaktifkan."
+            : "Akun {$user->name} berhasil dinonaktifkan.";
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('sukses', $pesan);
     }
 }
