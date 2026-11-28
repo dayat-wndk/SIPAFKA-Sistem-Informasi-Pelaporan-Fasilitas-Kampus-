@@ -25,9 +25,52 @@
         }
 
         .adm-search-row {
-            display: flex;
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(160px, 0.9fr) auto;
             gap: 8px;
             align-items: center;
+        }
+
+        .adm-laporan-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            background-color: #F1F5F9;
+            color: var(--sip-text-secondary);
+            white-space: nowrap;
+        }
+
+        .adm-actions-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+
+        .adm-inline-form {
+            margin: 0;
+            display: inline;
+        }
+
+        .adm-delete-btn {
+            background: transparent;
+            border: 1px solid #FECACA;
+            border-radius: 6px;
+            padding: 4px 9px;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #B91C1C;
+            background-color: #FEF2F2;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .adm-delete-btn:hover {
+            background-color: #FEE2E2;
         }
 
         .adm-section-head {
@@ -157,6 +200,10 @@
         }
 
         @media (max-width: 640px) {
+            .adm-search-row {
+                grid-template-columns: 1fr;
+            }
+
             .adm-table-footer {
                 flex-direction: column;
                 align-items: flex-start;
@@ -170,7 +217,7 @@
         <section class="card adm-panel-card">
             <div class="adm-search-box">
                 <form action="{{ route('admin.fasilitas.index') }}" method="GET" id="formCariFasilitas">
-                    <label for="inputCariFasilitas" class="form-label">Pencarian</label>
+                    <label for="inputCariFasilitas" class="form-label">Pencarian &amp; filter gedung</label>
                     <div class="adm-search-row">
                         <input
                             type="text"
@@ -180,7 +227,20 @@
                             placeholder="Cari fasilitas atau lokasi"
                             class="form-control"
                         >
-                        @if ($cari !== '')
+                        <select
+                            id="filterGedungFasilitas"
+                            name="gedung"
+                            aria-label="Filter gedung fasilitas"
+                            class="form-control"
+                        >
+                            <option value="">Semua gedung</option>
+                            @foreach ($daftarGedung as $gedung)
+                                <option value="{{ $gedung }}" @selected($gedungFilter === $gedung)>
+                                    {{ $gedung }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @if ($cari !== '' || $gedungFilter !== '')
                             <a href="{{ route('admin.fasilitas.index') }}" class="btn btn-secondary">Reset</a>
                         @endif
                     </div>
@@ -198,6 +258,7 @@
                             <th>Kode</th>
                             <th>Fasilitas</th>
                             <th>Lokasi FMIPA</th>
+                            <th>Laporan</th>
                             <th>Aksi</th>
                         </tr>
                     </thead>
@@ -213,17 +274,33 @@
                                 </td>
                                 <td class="adm-lokasi-cell">
                                     {{ $item->ruang }}
-                                    @if ($item->gedung && $item->gedung !== 'Gedung FMIPA')
+                                    @if ($item->gedung)
                                         <div class="adm-sub-note">{{ $item->gedung }}</div>
                                     @endif
                                 </td>
                                 <td>
-                                    <a href="{{ route('admin.fasilitas.edit', $item) }}" class="adm-action-link">Ubah</a>
+                                    <span class="adm-laporan-badge">{{ $item->laporan_count }} laporan</span>
+                                </td>
+                                <td>
+                                    <div class="adm-actions-group">
+                                        <a href="{{ route('admin.fasilitas.edit', $item) }}" class="adm-action-link">Ubah</a>
+
+                                        <form
+                                            action="{{ route('admin.fasilitas.destroy', $item) }}"
+                                            method="POST"
+                                            class="adm-inline-form"
+                                            onsubmit="return confirm('Yakin ingin menghapus fasilitas {{ $item->kode }} ({{ addslashes($item->nama) }})?')"
+                                        >
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="adm-delete-btn">Hapus</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="adm-empty-cell">
+                                <td colspan="5" class="adm-empty-cell">
                                     Belum ada data fasilitas yang sesuai.
                                 </td>
                             </tr>
@@ -332,6 +409,7 @@
         document.addEventListener('DOMContentLoaded', function () {
             const form = document.getElementById('formCariFasilitas');
             const input = document.getElementById('inputCariFasilitas');
+            const gedungSelect = document.getElementById('filterGedungFasilitas');
             if (!form || !input) return;
 
             let timer = null;
@@ -341,6 +419,12 @@
                     form.submit();
                 }, 400);
             });
+
+            if (gedungSelect) {
+                gedungSelect.addEventListener('change', function () {
+                    form.submit();
+                });
+            }
         });
     </script>
 @endpush

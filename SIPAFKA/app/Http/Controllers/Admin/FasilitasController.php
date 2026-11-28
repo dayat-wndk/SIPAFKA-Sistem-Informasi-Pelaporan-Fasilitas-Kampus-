@@ -15,8 +15,16 @@ class FasilitasController extends Controller
     public function index(Request $request): View
     {
         $cari = trim((string) $request->query('cari', ''));
+        $gedungFilter = trim((string) $request->query('gedung', ''));
 
-        $query = Fasilitas::query();
+        $daftarGedung = Fasilitas::query()
+            ->whereNotNull('gedung')
+            ->where('gedung', '!=', '')
+            ->distinct()
+            ->orderBy('gedung')
+            ->pluck('gedung');
+
+        $query = Fasilitas::query()->withCount('laporan');
 
         if ($cari !== '') {
             $idDariKode = null;
@@ -36,6 +44,10 @@ class FasilitasController extends Controller
             });
         }
 
+        if ($gedungFilter !== '') {
+            $query->where('gedung', $gedungFilter);
+        }
+
         $fasilitasList = $query
             ->orderBy('id')
             ->paginate(10)
@@ -43,7 +55,13 @@ class FasilitasController extends Controller
 
         $kodeBerikutnya = $this->generateKodeFasilitas();
 
-        return view('admin.fasilitas.index', compact('fasilitasList', 'cari', 'kodeBerikutnya'));
+        return view('admin.fasilitas.index', compact(
+            'fasilitasList',
+            'cari',
+            'gedungFilter',
+            'daftarGedung',
+            'kodeBerikutnya',
+        ));
     }
 
     public function store(StoreFasilitasRequest $request): RedirectResponse
@@ -81,6 +99,23 @@ class FasilitasController extends Controller
         return redirect()
             ->route('admin.fasilitas.index')
             ->with('sukses', 'Data fasilitas ' . $fasilitas->kode . ' berhasil diperbarui.');
+    }
+
+    public function destroy(Fasilitas $fasilitas): RedirectResponse
+    {
+        if ($fasilitas->laporan()->exists()) {
+            return redirect()
+                ->route('admin.fasilitas.index')
+                ->with('galat', "Fasilitas {$fasilitas->kode} ({$fasilitas->nama}) tidak dapat dihapus karena masih digunakan pada data laporan.");
+        }
+
+        $kode = $fasilitas->kode;
+        $nama = $fasilitas->nama;
+        $fasilitas->delete();
+
+        return redirect()
+            ->route('admin.fasilitas.index')
+            ->with('sukses', "Fasilitas {$kode} ({$nama}) berhasil dihapus.");
     }
 
     /**

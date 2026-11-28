@@ -85,6 +85,8 @@ Route::middleware(['auth', 'aktif', 'role:admin'])
             ->name('users.edit');
         Route::put('/pengguna/{user}', [\App\Http\Controllers\Admin\UserController::class, 'update'])
             ->name('users.update');
+        Route::patch('/pengguna/{user}/toggle-aktif', [\App\Http\Controllers\Admin\UserController::class, 'toggleAktif'])
+            ->name('users.toggle-aktif');
 
         Route::get('/fasilitas', [\App\Http\Controllers\Admin\FasilitasController::class, 'index'])
             ->name('fasilitas.index');
@@ -94,6 +96,8 @@ Route::middleware(['auth', 'aktif', 'role:admin'])
             ->name('fasilitas.edit');
         Route::put('/fasilitas/{fasilitas}', [\App\Http\Controllers\Admin\FasilitasController::class, 'update'])
             ->name('fasilitas.update');
+        Route::delete('/fasilitas/{fasilitas}', [\App\Http\Controllers\Admin\FasilitasController::class, 'destroy'])
+            ->name('fasilitas.destroy');
     });
 // ROUTE MILIK NUR RUSYDA BERAKHIR
 
